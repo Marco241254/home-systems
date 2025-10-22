@@ -1,0 +1,532 @@
+# ============================================================
+# CONFIGURAZIONE POMPA DI CALORE - OTTIMIZZAZIONE ENERGETICA
+# Sistema: Home Systems - Marco241254
+# Versione: 1.0
+# Data: 2024-10-22
+# ============================================================
+
+heat_pump:
+  # Informazioni generali sistema
+  system_info:
+    name: "Pompa di Calore Principale"
+    model: "Heat Pump System"
+    capacity_heating_kw: 12.0
+    capacity_cooling_kw: 10.0
+    refrigerant: "R32"
+    installation_date: "2024-01-15"
+
+  # Parametri operativi ottimizzati
+  operating_parameters:
+    # Modalità operative
+    mode: "auto"  # auto, heating, cooling, off
+
+    # Temperature di mandata ottimizzate (°C)
+    water_temps:
+      heating:
+        eco_mode: 35      # Massima efficienza (COP 4.5-5.0)
+        comfort_mode: 40  # Bilanciato (COP 4.0-4.5)
+        boost_mode: 45    # Riscaldamento rapido (COP 3.5-4.0)
+      cooling:
+        supply: 7         # Acqua fredda
+        return: 12        # Ritorno
+
+    # Curve climatiche (adattamento automatico temperatura esterna)
+    climate_curve:
+      enabled: true
+      outdoor_temp_celsius: [-10, 0, 10, 20]
+      supply_temp_celsius: [45, 40, 35, 30]
+
+    # Limiti di sicurezza
+    limits:
+      max_supply_temp: 55
+      min_supply_temp: 25
+      max_return_temp: 50
+      min_return_temp: 20
+      max_outdoor_operation: 40
+      min_outdoor_operation: -20
+
+  # Zone di climatizzazione (5 zone come da index.html)
+  zones:
+    - id: 1
+      name: "Zona Giorno"
+      area_m2: 80
+      floor_type: "radiante"  # radiante, radiatori, fancoil
+      priority: high
+      temp_target_winter: 21.0
+      temp_target_summer: 25.0
+      occupancy_sensors: true
+
+    - id: 2
+      name: "Zona Notte"
+      area_m2: 60
+      floor_type: "radiante"
+      priority: medium
+      temp_target_winter: 19.0
+      temp_target_summer: 26.0
+      occupancy_sensors: true
+
+    - id: 3
+      name: "Cucina"
+      area_m2: 25
+      floor_type: "radiante"
+      priority: medium
+      temp_target_winter: 20.0
+      temp_target_summer: 24.0
+      occupancy_sensors: false
+
+    - id: 4
+      name: "Bagni"
+      area_m2: 20
+      floor_type: "radiante"
+      priority: high
+      temp_target_winter: 22.0
+      temp_target_summer: 26.0
+      occupancy_sensors: false
+
+    - id: 5
+      name: "Studio/Ufficio"
+      area_m2: 30
+      floor_type: "fancoil"
+      priority: medium
+      temp_target_winter: 20.5
+      temp_target_summer: 24.5
+      occupancy_sensors: true
+
+  # Programmazione oraria intelligente
+  schedules:
+    # Inverno (Ottobre - Aprile)
+    winter:
+      weekday:
+        - time: "06:00"
+          mode: "comfort"
+          zones: [1, 3, 4]  # Giorno, Cucina, Bagni
+          description: "Risveglio mattutino"
+
+        - time: "08:30"
+          mode: "eco"
+          zones: [1, 2, 3, 4, 5]
+          description: "Riduzione consumi - casa vuota"
+
+        - time: "17:30"
+          mode: "comfort"
+          zones: [1, 3, 4, 5]
+          description: "Rientro serale"
+
+        - time: "22:00"
+          mode: "comfort"
+          zones: [2, 4]  # Zona notte
+          description: "Preparazione notte"
+
+        - time: "23:30"
+          mode: "eco"
+          zones: [1, 2, 3, 4, 5]
+          description: "Notte - risparmio energetico"
+
+      weekend:
+        - time: "07:30"
+          mode: "comfort"
+          zones: [1, 2, 3, 4]
+          description: "Risveglio weekend"
+
+        - time: "23:30"
+          mode: "eco"
+          zones: [1, 2, 3, 4, 5]
+          description: "Notte"
+
+    # Estate (Maggio - Settembre)
+    summer:
+      weekday:
+        - time: "06:00"
+          mode: "off"
+          zones: []
+          description: "Fresco mattutino"
+
+        - time: "09:00"
+          mode: "cooling"
+          zones: [1, 5]
+          description: "Raffrescamento giorno"
+
+        - time: "22:00"
+          mode: "eco"
+          zones: [2]
+          description: "Raffrescamento notturno leggero"
+
+      weekend:
+        - time: "10:00"
+          mode: "cooling"
+          zones: [1, 2, 3, 5]
+          description: "Raffrescamento generale"
+
+  # Ottimizzazione energetica con fotovoltaico (13.42kW)
+  solar_integration:
+    enabled: true
+    pv_capacity_kw: 13.42
+
+    # Strategia di utilizzo energia solare
+    strategy:
+      # Priorità massima al fotovoltaico nelle ore solari
+      solar_priority_hours: ["09:00", "17:00"]
+
+      # Pre-riscaldamento/raffrescamento con energia solare
+      preheat_enabled: true
+      preheat_advance_hours: 1
+
+      # Accumulo termico intelligente
+      thermal_mass_usage:
+        enabled: true
+        description: "Sfrutta massa termica pavimento radiante"
+        preheat_temp_boost: 2.0  # +2°C durante produzione solare
+
+      # Resistenza elettrica di backup
+      electric_backup:
+        enabled: true
+        activation_temp: -5  # Si attiva sotto -5°C esterni
+        use_only_solar: true  # Usa solo durante produzione FV
+        max_power_kw: 3.0
+
+  # Ottimizzazioni avanzate
+  optimizations:
+    # Anti-legionella (obbligatorio)
+    antilegionella:
+      enabled: true
+      schedule: "weekly"  # weekly, biweekly
+      day: "sunday"
+      time: "03:00"
+      target_temp: 65
+      duration_minutes: 60
+      use_solar_preferably: true
+
+    # Antigelo
+    antifreeze:
+      enabled: true
+      activation_temp: 2
+      glycol_concentration: 30  # %
+
+    # Defrost intelligente
+    defrost:
+      mode: "smart"  # smart, timed, demand
+      outdoor_temp_threshold: 5
+      frost_sensor: true
+      reverse_cycle_duration: 8  # minuti
+
+    # Modulazione potenza
+    modulation:
+      enabled: true
+      min_capacity: 30  # % minima potenza
+      max_capacity: 100
+      step: 10  # incrementi del 10%
+
+    # Isteresi temperature (evita cicli on/off frequenti)
+    hysteresis:
+      heating_celsius: 0.5
+      cooling_celsius: 0.5
+
+    # Ritardo tra cicli
+    cycle_delay_minutes: 3
+
+    # Modalità silenziosa notturna
+    quiet_mode:
+      enabled: true
+      schedule: ["22:00", "07:00"]
+      fan_speed_reduction: 30  # % riduzione velocità ventilatore
+      compressor_frequency_limit: 70  # % max frequenza
+
+  # Monitoraggio prestazioni
+  monitoring:
+    # Sensori temperatura (12 sensori come da index.html)
+    temperature_sensors:
+      - id: 1
+        location: "Mandata principale"
+        type: "PT1000"
+
+      - id: 2
+        location: "Ritorno principale"
+        type: "PT1000"
+
+      - id: 3
+        location: "Temperatura esterna"
+        type: "NTC"
+
+      - id: 4
+        location: "Zona Giorno"
+        type: "NTC"
+
+      - id: 5
+        location: "Zona Notte"
+        type: "NTC"
+
+      - id: 6
+        location: "Cucina"
+        type: "NTC"
+
+      - id: 7
+        location: "Bagno principale"
+        type: "NTC"
+
+      - id: 8
+        location: "Bagno secondario"
+        type: "NTC"
+
+      - id: 9
+        location: "Studio"
+        type: "NTC"
+
+      - id: 10
+        location: "Buffer tank top"
+        type: "PT1000"
+
+      - id: 11
+        location: "Buffer tank middle"
+        type: "PT1000"
+
+      - id: 12
+        location: "Buffer tank bottom"
+        type: "PT1000"
+
+    # KPI da monitorare
+    kpi_tracking:
+      - metric: "COP"
+        target: 4.2
+        alert_below: 3.5
+
+      - metric: "EER"
+        target: 3.8
+        alert_below: 3.0
+
+      - metric: "energia_consumata_kwh_giorno"
+        target: 25
+        alert_above: 40
+
+      - metric: "ore_funzionamento_giorno"
+        target: 12
+        alert_above: 20
+
+      - metric: "cicli_on_off_giorno"
+        target: 8
+        alert_above: 15
+
+      - metric: "percentuale_energia_solare"
+        target: 70
+        alert_below: 40
+
+    # Logging
+    logging:
+      enabled: true
+      interval_minutes: 5
+      retention_days: 365
+      metrics: ["temperatures", "power", "cop", "status", "solar_usage"]
+
+  # Manutenzione programmata
+  maintenance:
+    # Filtri aria
+    air_filters:
+      check_interval_days: 60
+      replace_interval_days: 180
+      last_replacement: "2024-01-15"
+
+    # Controllo refrigerante
+    refrigerant_check:
+      interval_months: 12
+      last_check: "2024-01-15"
+
+    # Pulizia scambiatori
+    heat_exchanger_cleaning:
+      interval_months: 6
+      last_cleaning: "2024-01-15"
+
+    # Verifica elettrica
+    electrical_check:
+      interval_months: 12
+      last_check: "2024-01-15"
+
+    # Prossima manutenzione ordinaria
+    next_service:
+      date: "2024-12-15"
+      type: "ordinaria"
+      technician: "Marco 335.1354309"
+
+  # Allarmi e sicurezza
+  alarms:
+    high_pressure:
+      enabled: true
+      threshold_bar: 28
+      action: "shutdown"
+
+    low_pressure:
+      enabled: true
+      threshold_bar: 2
+      action: "shutdown"
+
+    high_temp:
+      enabled: true
+      threshold_celsius: 65
+      action: "reduce_power"
+
+    low_temp:
+      enabled: true
+      threshold_celsius: -5
+      action: "activate_antifreeze"
+
+    flow_switch:
+      enabled: true
+      action: "shutdown"
+
+    compressor_overload:
+      enabled: true
+      action: "shutdown"
+      notify: "immediate"
+
+    sensor_failure:
+      enabled: true
+      action: "safe_mode"
+
+  # Notifiche
+  notifications:
+    email: "marco@example.com"
+    sms: "335.1354309"
+
+    events:
+      - type: "alarm"
+        priority: "high"
+        channels: ["email", "sms"]
+
+      - type: "maintenance_due"
+        priority: "medium"
+        channels: ["email"]
+        advance_days: 7
+
+      - type: "efficiency_degradation"
+        priority: "medium"
+        channels: ["email"]
+        threshold_percentage: 15
+
+      - type: "daily_report"
+        priority: "low"
+        channels: ["email"]
+        time: "20:00"
+
+# Configurazione buffer/accumulo
+buffer_tank:
+  enabled: true
+  capacity_liters: 500
+  insulation_class: "A+"
+
+  stratification:
+    enabled: true
+    target_delta_temp: 10  # Differenza top-bottom
+
+  charging_strategy:
+    mode: "solar_first"
+    solar_hours_priority: true
+    charge_temp_target: 50
+
+# Integrazione con altri sistemi
+integrations:
+  # Home automation
+  home_assistant:
+    enabled: true
+    mqtt_broker: "192.168.1.100"
+    mqtt_port: 1883
+    topic_prefix: "homeassistant/climate/heatpump"
+
+  # Previsioni meteo
+  weather_forecast:
+    enabled: true
+    provider: "openweathermap"
+    api_key: "YOUR_API_KEY"
+    location: "Italy"
+
+    # Adattamento predittivo
+    predictive_control:
+      enabled: true
+      forecast_hours: 24
+      adjust_schedule: true
+
+  # Gestione energia
+  energy_management:
+    enabled: true
+    tariff_type: "bioraria"  # monoraria, bioraria, trioraria
+
+    # Fasce orarie Italia
+    tariff_schedule:
+      F1_peak:
+        weekday: ["08:00-19:00"]
+        saturday: ["08:00-19:00"]
+        price_eur_kwh: 0.35
+
+      F2_F3_offpeak:
+        weekday: ["19:00-08:00"]
+        saturday: ["19:00-08:00"]
+        sunday: ["00:00-24:00"]
+        price_eur_kwh: 0.22
+
+    # Ottimizzazione costi
+    cost_optimization:
+      enabled: true
+      prefer_offpeak: true
+      max_peak_usage_kw: 3.0
+
+# Scenari predefiniti
+scenarios:
+  vacation_mode:
+    description: "Modalità vacanza - risparmio massimo"
+    enabled: false
+    min_temp_winter: 15
+    min_temp_summer: 30
+    antifreeze_only: true
+
+  party_mode:
+    description: "Modalità festa - comfort massimo"
+    enabled: false
+    all_zones: true
+    temp_boost: 1.0
+    duration_hours: 6
+
+  eco_max:
+    description: "Massimo risparmio energetico"
+    enabled: false
+    delta_temp_reduction: -2.0
+    use_solar_only: true
+
+  boost_mode:
+    description: "Riscaldamento/raffreddamento rapido"
+    enabled: false
+    temp_boost: 3.0
+    all_zones: true
+    duration_minutes: 60
+
+# Note operative
+notes: |
+  ISTRUZIONI OTTIMIZZAZIONE POMPA DI CALORE:
+
+  1. MASSIMA EFFICIENZA (COP 4.5+):
+     - Usa temperature mandata 35-40°C in inverno
+     - Preferisci pavimento radiante ai radiatori
+     - Evita cicli on/off frequenti
+     - Sfrutta accumulo termico edificio
+
+  2. INTEGRAZIONE FOTOVOLTAICO:
+     - Pre-riscalda nelle ore solari (9-17)
+     - Accumula calore nel buffer tank
+     - Usa backup elettrico solo con surplus FV
+     - Monitora % autoconsumo (target >70%)
+
+  3. COMFORT OTTIMALE:
+     - Temperatura giorno: 20-21°C inverno, 24-25°C estate
+     - Temperatura notte: 18-19°C inverno, 26°C estate
+     - Usa occupancy sensors per zone inutilizzate
+
+  4. MANUTENZIONE:
+     - Controllo filtri ogni 2 mesi
+     - Pulizia scambiatori ogni 6 mesi
+     - Verifica pressione refrigerante annuale
+     - Ciclo antilegionella settimanale
+
+  5. ALLARMI DA VERIFICARE IMMEDIATAMENTE:
+     - Alta/bassa pressione refrigerante
+     - Mancanza flusso acqua
+     - Temperature anomale (>65°C o <-5°C)
+     - Sovraccarico compressore
+
+  Contatto tecnico: Marco 335.1354309
+  Ultima modifica: 2024-10-22
